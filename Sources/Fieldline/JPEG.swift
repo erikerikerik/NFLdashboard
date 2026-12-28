@@ -94,7 +94,7 @@ extension Match {
                 Text("PREGAME FORECAST").tagStyle()
             }
             HStack(spacing:12) {
-                score.frame(width:490)
+                scoreCard(printing:true).frame(width:490)
                 marketsView
             }.fixedSize(horizontal:false,vertical:true)
             HistoryComparison(f:f)
@@ -105,7 +105,7 @@ extension Match {
             }
             Distribution(sim:Simulation(f)).fixedSize(horizontal:false,vertical:true)
             HStack {
-                Text("Fieldline 1.5  ·  NFL matchup forecast").bold()
+                Text("Fieldline 1.6  ·  NFL matchup forecast").bold()
                 Spacer()
                 Text("Data by nflverse"+(s.live && !g.final ? " and ESPN" : ""))
             }.foregroundStyle(dim).font(.caption)

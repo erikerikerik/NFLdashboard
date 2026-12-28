@@ -9,6 +9,7 @@ struct History:View {
         let paired = list.filter{$0.market != nil && $0.market != 0.5 && $0.win != 0.5 && max($0.win,1-$0.win)>=floor}
         Text("HISTORICAL TEST    /    NFL").tagStyle()
         Text("Season replay").font(.largeTitle.bold())
+        GoldAudit(start:s.year,end:s.year)
         ReplayComparison()
         HStack {
             Picker("Season",selection:$s.year){ForEach(s.years,id:\.self){Text(String($0))}}.disabled(long).frame(width:150).onChange(of:s.year){_,_ in s.week=s.weeks.first ?? 1}
@@ -109,6 +110,7 @@ struct ReplayComparison:View {
     var body:some View {
         let end=(s.years.first ?? s.year)-1
         let start=end-2
+        GoldAudit(start:start,end:end)
         VStack(alignment:.leading,spacing:10){
             Text("Three completed seasons  •  \(String(start))–\(String(end))").font(.headline)
             Text("Regular season only. All confidence levels. Choose a row to use its history setting.").font(.caption).foregroundStyle(dim)

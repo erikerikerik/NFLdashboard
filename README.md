@@ -1,4 +1,4 @@
-# Fieldline 1.5
+# Fieldline 1.6
 
 Open Fieldline.app on an Apple silicon Mac running macOS 14 or later. This local build is ad hoc signed and has no Developer ID notarization. The Swift package has no third-party dependencies.
 
@@ -74,3 +74,13 @@ The orange underline and shading mark the five-minute interval for first points,
 On Matchups, open JPEG at the right end of the shortcuts row. Save JPEG opens a macOS save dialog. Share JPEG opens the macOS share picker with a JPEG attachment. Choose a service and recipient yourself. The app creates the image locally before showing either dialog. Sharing stages an image in a unique temporary folder. On subsequent shares Fieldline removes its staged folders older than one day.
 
 The export is a single 2080-pixel-wide image of the selected matchup, including sections beyond the visible scroll area. It omits navigation and other games. The active Live, Actual and referee settings, selected scoring chart, player table length, and any loaded injury or weather data are reflected in the image. Select All players before exporting to include the longer list. When Actual is on, scoring plays are included even if the event list is collapsed. The time at the top is the local export time. The live panel shows the last scoreboard check. Wait for an in-progress refresh if you want its results. A saved JPEG is a static snapshot.
+
+## Gold matchups in 1.6
+
+A gold sparkle in the schedule identifies a regular-season pregame favorite. The displayed forecast, All history and Last 3 seasons must each give that team at least 70% before rounding. Adaptive must favor the same team. These are related versions of one model. The displayed forecast includes manual referee changes. Comparison forecasts use the published assignment and follow the referee switch. The pregame highlight stays separate from live scores and the orange Actual overlay.
+
+The first time a qualifying game appears, a spark travels around the projected score. Subtle embers continue on later visits. Reduce Motion and JPEG exports keep the static gold outline. The first-view marker is local to this Mac user. Season replay compares the selected season and the last three complete seasons against a plain 70% cutoff, excluding ties.
+
+With All history and referee adjustment off, 144 of 191 gold picks won in the 2023–25 regular seasons (75.4%). The plain cutoff had 145 wins from 193 picks (75.1%). Agreement dropped just two games, one win and one loss. Through Dec 26, 2026 the snapshot had 39 wins on 43 gold picks. These are retrospective results, not a guarantee. The badge applies to winners only. It does not rate spreads, totals or individual players.
+
+See Research/README.md for the separate factor study.

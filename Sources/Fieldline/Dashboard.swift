@@ -52,6 +52,9 @@ struct Dashboard:View {
                                 let active = f.id==s.focus?.id && s.page==0
                                 Button {s.selected=f.id;s.page=0} label:{
                                     HStack {
+                                        if s.bank.goldPick(s.preview(f),refs:s.useRef) {
+                                            Image(systemName:"sparkles").foregroundStyle(active ? Color.black:gold).accessibilityLabel("Gold matchup")
+                                        }
                                         Text(g.away+"  @  "+g.home).fontWeight(.semibold)
                                         Spacer()
                                         Text(g.final ? String(g.a!)+"–"+String(g.h!) : String(g.day.suffix(5))).font(.caption.monospacedDigit())
@@ -157,7 +160,7 @@ struct Match:View {
                             RefView(f:f).id("conditions")
                             if !g.final { Conditions(g:g,weather:$weather,injuries:$injuries,expanded:$expandedReport) }
                             Distribution(sim:Simulation(f)).id("simulation")
-                            Text("Fieldline 1.5  •  Opponent-adjusted scores. Probabilities use a continuous normal approximation. Saved picks retain the lines shown at save time. Data by nflverse.").font(.caption).foregroundStyle(dim)
+                            Text("Fieldline 1.6  •  Opponent-adjusted scores. Probabilities use a continuous normal approximation. Saved picks retain the lines shown at save time. Data by nflverse.").font(.caption).foregroundStyle(dim)
                         }.frame(maxWidth:1100,alignment:.leading).padding(.horizontal,20).padding(.vertical,14).frame(maxWidth:.infinity)
                     }
                 }
@@ -203,28 +206,9 @@ struct Match:View {
             } else {Text("Kickoff passed").foregroundStyle(dim)}
         }
     }
-    var score:some View {
-        VStack(spacing:9){
-            HStack {
-                side(g.away,1-f.win,sky)
-                Spacer()
-                VStack {
-                    Text("PROJECTED SCORE").tagStyle()
-                    Text(String(Int(f.away.rounded()))+"  –  "+String(Int(f.home.rounded()))).font(.system(size:32,weight:.bold,design:.rounded))
-                }
-                Spacer()
-                side(g.home,f.win,lime)
-            }
-            if let actualScore {Text(actualScore).font(.headline.monospacedDigit()).foregroundStyle(actualColor)}
-            GeometryReader{geo in
-                ZStack(alignment:.leading){Rectangle().fill(lime);Rectangle().fill(sky).frame(width:geo.size.width*(1-f.win))}
-            }.frame(height:8).clipShape(Capsule())
-            HStack {
-                Text("Win probability")
-                Spacer()
-                Text("Model total  "+one(f.sum)+"     •     Home margin  "+String(format:"%+.1f",f.diff))
-            }.foregroundStyle(dim)
-        }.frame(maxHeight:.infinity).tile()
+    var score:some View {scoreCard(printing:false)}
+    func scoreCard(printing:Bool)->some View {
+        MatchupCard(f:f,actualScore:actualScore,highlight:s.bank.goldPick(f,refs:s.useRef),printing:printing)
     }
     var marketsView:some View {
         VStack(spacing:8) {
@@ -241,9 +225,7 @@ struct Match:View {
             }
         }.frame(maxHeight:.infinity).tile()
     }
-    func side(_ name:String,_ p:Double,_ color:Color)->some View {
-        VStack {Text(name).font(.system(size:27,weight:.heavy,design:.rounded));Text(pct(p)).font(.title3.bold())}.foregroundStyle(color).frame(width:86)
-    }
+
 }
 func grade(_ f:Forecast,_ g:Game,_ m:Int)->String {
     guard let p = f.probability(m),p != 0.5,let v = f.outcome(m,g) else{return "—"}
