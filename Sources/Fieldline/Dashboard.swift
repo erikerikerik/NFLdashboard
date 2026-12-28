@@ -44,6 +44,8 @@ struct Dashboard:View {
                 Picker("Team history",selection:$s.horizon) {
                     ForEach(Horizon.allCases,id:\.self){Text($0.rawValue).tag($0)}
                 }.labelsHidden().frame(maxWidth:.infinity).help("Team history for matchups and season replay")
+                Toggle("Experimental",isOn:$s.experimental).toggleStyle(.switch).tint(trialColor)
+                    .help("Test QB hit and sack adjustments. Off each time Fieldline opens.")
                 ScrollViewReader {proxy in
                     ScrollView {
                         VStack(spacing:4){
@@ -155,12 +157,13 @@ struct Match:View {
                                     VStack(spacing:12){score;marketsView}
                                 }
                             }.id("overview")
+                            if s.experimental {TrialCard(f:f)}
                             HistoryComparison(f:f)
                             ScorePage(f:f,showActual:showing,events:recorded ?? [],status:status,mode:$mode,pick:$pick,full:$full,replayOpen:$replayOpen)
                             RefView(f:f).id("conditions")
                             if !g.final { Conditions(g:g,weather:$weather,injuries:$injuries,expanded:$expandedReport) }
                             Distribution(sim:Simulation(f)).id("simulation")
-                            Text("Fieldline 1.6  •  Opponent-adjusted scores. Probabilities use a continuous normal approximation. Saved picks retain the lines shown at save time. Data by nflverse.").font(.caption).foregroundStyle(dim)
+                            Text("Fieldline 1.7  •  Opponent-adjusted scores. Probabilities use a continuous normal approximation. Saved picks retain the lines shown at save time. Data by nflverse.").font(.caption).foregroundStyle(dim)
                         }.frame(maxWidth:1100,alignment:.leading).padding(.horizontal,20).padding(.vertical,14).frame(maxWidth:.infinity)
                     }
                 }

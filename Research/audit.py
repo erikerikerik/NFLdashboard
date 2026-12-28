@@ -113,3 +113,5 @@ for k in ['baseline']+list(data[-1][-1]):
         pred=[(m,b+dot(weights,f.get(k,[]))) for y,m,b,f in data if lo<=y<=hi]
         print(sum(m*p>0 for m,p in pred),len(pred),round(mean((.5*math.erfc(-p/13.5/math.sqrt(2))-(m>0))**2 for m,p in pred),5),end=' ')
     print()
+
+print('Pressure weights',fit('hit_sack'))

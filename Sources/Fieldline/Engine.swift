@@ -47,6 +47,7 @@ func one(_ n:Double)->String {String(format:"%.1f",n)}
 struct Forecast:Identifiable,Codable {
     let game:Game, sum:Double
     var diff:Double, record:Record?, original:Double? = nil, enabled:Bool? = nil
+    var trial:PressureDelta? = nil
     var id:String {game.id}
     var win:Double {cdf(diff/13.5)}
     var cover:Double? {game.spread.map{cdf((diff-$0)/13.5)}}

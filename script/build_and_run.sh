@@ -6,7 +6,7 @@ swift build --disable-sandbox -c release
 app="$PWD/outputs/Fieldline.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 cp .build/release/Fieldline "$app/Contents/MacOS/"
-cp games.csv plays.json "$app/Contents/Resources/"
+cp games.csv plays.json pressure.json "$app/Contents/Resources/"
 cp Info.plist "$app/Contents/"
 if [ -f Fieldline.icns ]; then cp Fieldline.icns "$app/Contents/Resources/"; fi
 codesign --force --sign - "$app"

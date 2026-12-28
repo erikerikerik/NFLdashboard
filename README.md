@@ -1,4 +1,4 @@
-# Fieldline 1.6
+# Fieldline 1.7
 
 Open Fieldline.app on an Apple silicon Mac running macOS 14 or later. This local build is ad hoc signed and has no Developer ID notarization. The Swift package has no third-party dependencies.
 
@@ -84,3 +84,13 @@ The first time a qualifying game appears, a spark travels around the projected s
 With All history and referee adjustment off, 144 of 191 gold picks won in the 2023–25 regular seasons (75.4%). The plain cutoff had 145 wins from 193 picks (75.1%). Agreement dropped just two games, one win and one loss. Through Dec 26, 2026 the snapshot had 39 wins on 43 gold picks. These are retrospective results, not a guarantee. The badge applies to winners only. It does not rate spreads, totals or individual players.
 
 See Research/README.md for the separate factor study.
+
+## Experimental adjustments in 1.7
+
+Enable Experimental below the team history menu. It starts off each time the app opens. The matchup shows both home win probabilities and how many points the adjustment adds to the projected home margin. It splits the change between hit/sack frequency and the average expected points added on those plays. Each measure uses both offense and defense over the last 12 completed games per team, including playoffs. This separate window stays fixed when the team history selection changes. It counts recorded QB hits or sacks once per pass play, excluding hurries without recorded contact.
+
+The projected total stays fixed. Team points, winner, spread, scoring estimates and live forecasts can change. The displayed winner must still qualify for Gold without the experimental adjustment. Saved picks keep their original adjustment and JPEG exports include the comparison when enabled.
+
+Season replay shows Off versus On for the selected year using eligible games, regardless of the main confidence filter. Longer replay ranges use unchanged estimates for ineligible games. The experiment applies to regular-season games from 2023 onward, and falls back to the original forecast when inputs are missing. Use Update scoring data after refreshing NFL results to include new play logs.
+
+The pressure model was fitted on 2013–22 margin errors using All history with referees off. It changed 527 correct winner picks to 529 of 815 in 2023–25, and 143 to 146 of 228 through December 26, 2026. Those samples informed the choice of experiment. Small differences can reflect chance. Other history and referee combinations have not been independently validated.

@@ -41,3 +41,7 @@ Every row gives the variable group, correct calls, graded games and Brier score 
 ## Limits
 
 These are proxies. Snap shares do not measure replacement quality. Approximate player-name matches can miss absences. Historical Out reports and starter assignments lack consistent timestamps. Recorded wind is a retrospective scenario, not an archived forecast. Pressure excludes unrecorded hurries. Franchise time zones ignore travel itineraries and daylight saving. Second-half performance includes score effects. Standings and schedule flags cannot establish motivation, playoff elimination or coaching intent. Missing inputs may contribute zeros. With many tests, a few extra wins can occur by chance. No experimental adjustment is enabled automatically.
+
+### App experiment
+
+Version 1.7 offers the hit_sack row as an opt-in sensitivity check. Run python3 Research/pressure.py after plays.py to regenerate pressure.json for the bundled schedule. Values are passes, passes with a hit or sack, and cumulative EPA on those plays by offense. The four margin weights printed by audit.py multiply the home-minus-away differences in EPA per hit/sack allowed, EPA per hit/sack generated, fraction of passes hit/sacked on offense, and fraction hit/sacked on defense. The app requires 12 prior completed games and complete coverage for both teams. The bundled 2022 season supplies initial history.

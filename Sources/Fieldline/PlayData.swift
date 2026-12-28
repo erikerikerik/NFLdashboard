@@ -13,6 +13,7 @@ struct Usage:Codable {
     var touches = 0, red = 0, td = 0, kicks = 0, made = 0
 }
 struct Box:Codable {
+    var pressure:[String:[Double]]? = nil
     var events = [ScorePlay]()
     var usage = [String:[String:Usage]]()
 }
@@ -37,8 +38,8 @@ enum PlayData {
         let keys = "game_id posteam qtr quarter_seconds_remaining td_team td_player_name touchdown field_goal_result kicker_player_name play_type rusher_player_name receiver_player_name yardline_100 two_point_attempt safety defteam".split(separator:" ").map(String.init)
         func row()throws {
             if names.isEmpty {
-                for (i,key) in fields.enumerated() where keys.contains(key) {names[key]=i;wanted.insert(i)}
-                guard names.count==keys.count else {throw PlayError.bad("Missing play fields: "+keys.filter{names[$0]==nil}.joined(separator:", "))}
+                for (i,key) in fields.enumerated() where keys.contains(key) || ["epa","qb_hit","sack"].contains(key) {names[key]=i;wanted.insert(i)}
+                guard keys.allSatisfy({names[$0] != nil}) else {throw PlayError.bad("Missing play fields: "+keys.filter{names[$0]==nil}.joined(separator:", "))}
                 return
             }
             func get(_ name:String)->String {
@@ -46,6 +47,14 @@ enum PlayData {
                 return fields[i]
             }
             let id = get("game_id"), team = get("posteam")
+            if !id.isEmpty,!team.isEmpty,get("play_type")=="pass",names["qb_hit"] != nil,names["sack"] != nil,let e=Double(get("epa")),e.isFinite {
+                if archive[id]==nil {archive[id]=Box()}
+                if archive[id]!.pressure==nil {archive[id]!.pressure=[:]}
+                var t=archive[id]!.pressure![team] ?? [0,0,0]
+                t[0]+=1
+                if get("qb_hit")=="1" || get("sack")=="1" {t[1]+=1;t[2]+=e}
+                archive[id]!.pressure![team]=t
+            }
             guard !id.isEmpty,let q = Int(get("qtr")),(1...4).contains(q),let left = Int(get("quarter_seconds_remaining")),(0...900).contains(left),get("play_type") != "no_play",get("two_point_attempt") != "1" else{return}
             if archive[id]==nil {archive[id]=Box()}
             let seconds = (q-1)*900+900-left

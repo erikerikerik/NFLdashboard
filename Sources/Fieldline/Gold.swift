@@ -10,7 +10,7 @@ extension ForecastBank {
               let full=find(g.id,.all),let recent=find(g.id,.three),let adaptive=find(g.id,.adaptive) else{return false}
         let home=displayed.win>0.5
         func confidence(_ p:Double)->Double {home ? p:1-p}
-        return [displayed.win,full.adjusted(refs).win,recent.adjusted(refs).win].allSatisfy{confidence($0)>=0.70}
+        return [displayed.win,displayed.withTrial(nil).win,full.adjusted(refs).win,recent.adjusted(refs).win].allSatisfy{confidence($0)>=0.70}
             && confidence(adaptive.adjusted(refs).win)>0.5
     }
 }
@@ -73,7 +73,7 @@ struct GoldAudit:View {
     var body:some View {
         let graded=s.all.filter{g in
             (start...end).contains(g.game.year) && g.game.final && g.game.margin != 0 && g.game.week <= (g.game.year>=2021 ? 18:17)
-        }.map{$0.adjusted(s.useRef)}
+        }.map{s.applyTrial($0.adjusted(s.useRef))}
         let strong=graded.filter{max($0.win,1-$0.win)>=0.70}
         let selected=strong.filter{s.bank.goldPick($0,refs:s.useRef)}
         VStack(alignment:.leading,spacing:7){

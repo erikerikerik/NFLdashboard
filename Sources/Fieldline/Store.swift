@@ -12,15 +12,17 @@ import SwiftUI
     var names:[String] {Array(Set(all.filter{$0.game.year >= year-2 && $0.game.year<=year}.compactMap{$0.game.referee})).sorted()}
     func preview(_ f:Forecast,mode:Horizon? = nil)->Forecast {
         let window=mode ?? horizon
-        guard let name = overrides[f.id],!f.game.final else{return f.adjusted(useRef)}
+        guard let name = overrides[f.id],!f.game.final else{return applyTrial(f.adjusted(useRef))}
         var g = f.game
         g.referee = name
         var r = Record()
         for past in bank.rows[window == .adaptive ? .all : window] ?? [] where past.game.year>=window.start(g.year) && past.game.day<g.day && past.game.final && !past.game.neutral && past.game.referee==name {
             r.add(past.game.margin,past.diff)
         }
-        return Forecast(game:g,sum:f.sum,diff:f.diff,record:r).adjusted(useRef)
+        return applyTrial(Forecast(game:g,sum:f.sum,diff:f.diff,record:r).adjusted(useRef))
     }
+    @Published var experimental = false
+    @Published var trials=[String:PressureDelta]()
     @Published var actual = false
     @Published var live = false
     @Published var plays = PlayArchive()
@@ -39,7 +41,7 @@ import SwiftUI
                 guard data.count>=prior.count else{throw PlayError.bad("Partial play file. Kept previous scores.")}
                 let merged = plays.merging(data){_,new in new}
                 try write(JSONEncoder().encode(merged),playFile)
-                plays = merged
+                plays = merged;rebuildTrials()
             } catch {self.error = error.localizedDescription;return}
         }
     }
@@ -78,6 +80,7 @@ import SwiftUI
         for file in [Bundle.main.url(forResource:"plays",withExtension:"json"),playFile].compactMap({$0}) {
             if let data = try? Data(contentsOf:file),let more = try? JSONDecoder().decode(PlayArchive.self,from:data) {plays.merge(more){_,new in new}}
         }
+        rebuildTrials()
         jump()
     }
     func jump() {
@@ -108,7 +111,7 @@ import SwiftUI
             let next = updated.rows[.all] ?? []
             guard (response as? HTTPURLResponse)?.statusCode==200,next.count>=all.count,
                   next.filter({$0.game.final}).count>=all.filter({$0.game.final}).count,!next.isEmpty else {error = "Incomplete schedule. Kept the existing data.";return}
-            try write(data,dataURL);bank = updated;jump()
+            try write(data,dataURL);bank = updated;rebuildTrials();jump()
         } catch {self.error = "Kept the local schedule. "+error.localizedDescription}
     }
 }
