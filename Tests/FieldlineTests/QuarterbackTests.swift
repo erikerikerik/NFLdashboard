@@ -82,7 +82,7 @@ extension QuarterbackTests {
     @MainActor func testCardRenders()throws {
         _=NSApplication.shared
         let s=Store()
-        let f=try XCTUnwrap(RecencyTests.bank.rows[.all]?.first{!$0.game.final && $0.game.homeQB != nil && $0.game.market != nil}).adjusted(false)
+        let f=try XCTUnwrap(RecencyTests.bank.rows[.all]?.first{!$0.game.final && $0.game.homeQB != nil && $0.market != nil}).adjusted(false)
         s.qbs=Self.book
         let q=f.withQB(Self.book.deltas[f.id])
         let page=VStack(spacing:14){
