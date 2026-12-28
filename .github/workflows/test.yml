@@ -12,7 +12,18 @@ jobs:
       - name: Run tests
         run: swift test -c release --skip testStaticGold --skip testCardRenders
       - name: Build Fieldline.app
-        run: ./script/build_and_run.sh --build
+        run: |
+          ./script/build_and_run.sh --build
+          codesign --verify --deep --strict --verbose=2 outputs/Fieldline.app
+          codesign -dv outputs/Fieldline.app
+          lipo -archs outputs/Fieldline.app/Contents/MacOS/Fieldline
+          ditto -c -k --keepParent outputs/Fieldline.app outputs/Fieldline.zip
+        env:
+          ARCH: arm64
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Fieldline-app
+          path: outputs/Fieldline.zip
   images:
     runs-on: macos-15
     timeout-minutes: 25

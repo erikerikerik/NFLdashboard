@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/modules"
-swift build --disable-sandbox -c release
+swift build --disable-sandbox -c release ${ARCH:+--arch "$ARCH"}
 app="$PWD/outputs/Fieldline.app"
 mkdir -p "$app/Contents/"{MacOS,Resources}
 cp .build/release/Fieldline "$app/Contents/MacOS/"
