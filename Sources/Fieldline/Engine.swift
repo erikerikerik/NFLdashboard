@@ -4,6 +4,7 @@ struct Game: Identifiable, Codable {
     let id:String, year:Int, week:Int, day:String, time:String, away:String, home:String
     let a:Int?, h:Int?, neutral:Bool, spread:Double?, total:Double?, am:Double?, hm:Double?
     var referee:String?, roof:String?
+    var awayQB:String? = nil, homeQB:String? = nil, awayQBName:String? = nil, homeQBName:String? = nil
     var final:Bool { a != nil && h != nil }
     var margin:Double { Double((h ?? 0)-(a ?? 0)) }
     var points:Double { Double((h ?? 0)+(a ?? 0)) }
@@ -20,6 +21,7 @@ struct Game: Identifiable, Codable {
         guard let head = lines.next() else {return []}
         let fields = head.split(separator:",")
         let names = "game_id season week gameday gametime away_team away_score home_team home_score location away_moneyline home_moneyline spread_line total_line".split(separator:" ")
+        let qbIndex = ["away_qb_id","home_qb_id","away_qb_name","home_qb_name"].map{key in fields.firstIndex{$0==key}}
         let refIndex = fields.firstIndex(of:"referee"), roofIndex = fields.firstIndex(of:"roof")
         let indices = names.compactMap{fields.firstIndex(of:$0)}
         guard indices.count == names.count, let last = indices.max() else {return []}
@@ -33,14 +35,21 @@ struct Game: Identifiable, Codable {
             func optional(_ i:Int?)->String? {
                 guard let i, parts.indices.contains(i) else{return nil}
                 let v = String(parts[i]).trimmingCharacters(in:CharacterSet(charactersIn:" \""))
-                return v.isEmpty ? nil : v
+                return v.isEmpty || v=="NA" ? nil : v
             }
-            games.append(Game(id:p[0],year:y,week:w,day:p[3],time:p[4],away:p[5],home:p[7],a:Int(p[6]),h:Int(p[8]),neutral:p[9]=="Neutral",spread:num(12),total:num(13),am:num(10),hm:num(11),referee:optional(refIndex) ?? published[p[0]],roof:optional(roofIndex)))
+            games.append(Game(id:p[0],year:y,week:w,day:p[3],time:p[4],away:p[5],home:p[7],a:Int(p[6]),h:Int(p[8]),neutral:p[9]=="Neutral",spread:num(12),total:num(13),am:num(10),hm:num(11),referee:optional(refIndex) ?? published[p[0]],roof:optional(roofIndex),awayQB:optional(qbIndex[0]),homeQB:optional(qbIndex[1]),awayQBName:optional(qbIndex[2]),homeQBName:optional(qbIndex[3])))
         }
         return games.sorted{($0.day,$0.time,$0.id)<($1.day,$1.time,$1.id)}
     }
 }
 
+extension Game {
+    // Keep a refreshed local file unless the app shipped with later results.
+    static func newest(_ local:[Game],_ bundled:[Game])->[Game] {
+        func finals(_ list:[Game])->Int {list.filter{$0.final}.count}
+        return local.isEmpty || finals(bundled)>finals(local) ? bundled : local
+    }
+}
 func cdf(_ z:Double)->Double { 0.5 * erfc(-z/sqrt(2)) }
 func pct(_ n:Double)->String {String(format:"%.1f%%",100*n)}
 func one(_ n:Double)->String {String(format:"%.1f",n)}
@@ -48,6 +57,7 @@ struct Forecast:Identifiable,Codable {
     let game:Game, sum:Double
     var diff:Double, record:Record?, original:Double? = nil, enabled:Bool? = nil
     var trial:PressureDelta? = nil
+    var qb:QBDelta? = nil
     var id:String {game.id}
     var win:Double {cdf(diff/13.5)}
     var cover:Double? {game.spread.map{cdf((diff-$0)/13.5)}}

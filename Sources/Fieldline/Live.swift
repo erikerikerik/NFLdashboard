@@ -73,12 +73,33 @@ struct LiveEstimate {
         let sum = p.reduce(0,+)
         return p.map{$0/sum}
     }
+    // Teams get a limited number of possessions, so a full game varies less than Poisson events allow.
+    static func possessions(_ points:Double,_ t:Double)->[Double] {
+        let td = points*0.77/7, fg = points*0.23/3
+        let count = max(9.5*t+2,(td+fg)/0.9), whole = Int(count)
+        var p = [Double](repeating:0,count:121)
+        p[0] = 1
+        for drive in 0...whole {
+            let share = drive<whole ? 1 : count-Double(whole)
+            let a = td/count*share, b = fg/count*share
+            for i in p.indices.reversed() {
+                p[i] = p[i]*(1-a-b)+(i>=7 ? a*p[i-7] : 0)+(i>=3 ? b*p[i-3] : 0)
+            }
+        }
+        return p
+    }
+    // Match the pregame spread of outcomes at kickoff, then ease into the original model by halftime.
+    static func additional(_ points:Double,_ t:Double)->[Double] {
+        let early = max(0,2*t-1), late = distribution(points)
+        guard early>0 else{return late}
+        return zip(possessions(points,t),late).map{early*$0+(1-early)*$1}
+    }
     init(_ f:Forecast,_ live:LiveGame){
         let t = Double(live.remaining)/3600
         let hp = max(0,f.home)*t, ap = max(0,f.away)*t
         projectedHome = Double(live.home)+hp
         projectedAway = Double(live.away)+ap
-        let h = Self.distribution(hp), a = Self.distribution(ap)
+        let h = Self.additional(hp,t), a = Self.additional(ap,t)
         noMore = h[0]*a[0]
         homeNext = (1-noMore)*hp/max(0.000001,hp+ap)
         awayNext = 1-noMore-homeNext

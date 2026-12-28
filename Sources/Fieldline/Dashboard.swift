@@ -92,7 +92,6 @@ struct Match:View {
     @State var full = false
     @State var weather = ""
     @State var injuries = ""
-    @State var expandedReport = false
     @State var replayOpen = false
     @State var board:LiveGame?
     @State var feedError = ""
@@ -127,6 +126,7 @@ struct Match:View {
                     jump(s.live && !g.final ? "Live" : "Overview","rectangle.grid.1x2",s.live && !g.final ? "live" : "overview",proxy)
                     jump("Scoring","timer","scoring",proxy)
                     if s.model(f) != nil {jump("Players","person.2","players",proxy)}
+                    jump("QBs","figure.american.football","quarterbacks",proxy)
                     jump("Referee & conditions","cloud.sun","conditions",proxy)
                     jump("Simulation","chart.bar","simulation",proxy)
                     Spacer()
@@ -160,10 +160,11 @@ struct Match:View {
                             if s.experimental {TrialCard(f:f)}
                             HistoryComparison(f:f)
                             ScorePage(f:f,showActual:showing,events:recorded ?? [],status:status,mode:$mode,pick:$pick,full:$full,replayOpen:$replayOpen)
+                            QBView(f:f).id("quarterbacks")
                             RefView(f:f).id("conditions")
-                            if !g.final { Conditions(g:g,weather:$weather,injuries:$injuries,expanded:$expandedReport) }
-                            Distribution(sim:Simulation(f)).id("simulation")
-                            Text("Fieldline 1.7  •  Opponent-adjusted scores. Probabilities use a continuous normal approximation. Saved picks retain the lines shown at save time. Data by nflverse.").font(.caption).foregroundStyle(dim)
+                            if !g.final { Conditions(g:g,weather:$weather,injuries:$injuries) }
+                            Distribution(sim:s.simulation(f)).id("simulation")
+                            Text("Fieldline \(appVersion)  •  Opponent-adjusted scores. Probabilities use a continuous normal approximation. Saved picks retain the lines shown at save time. Data by nflverse.").font(.caption).foregroundStyle(dim)
                         }.frame(maxWidth:1100,alignment:.leading).padding(.horizontal,20).padding(.vertical,14).frame(maxWidth:.infinity)
                     }
                 }
@@ -222,10 +223,11 @@ struct Match:View {
                     Text(markets[m]).frame(width:70,alignment:.leading)
                     Text(f.pick(m)).fontWeight(.semibold)
                     Spacer()
-                    if let p = f.probability(m){Text(pct(max(p,1-p))).monospacedDigit().foregroundStyle(lime)}
+                    if let p = f.probability(m){Text(pct(max(p,1-p))).monospacedDigit().foregroundStyle(m==0 ? lime : dim)}
                     Text(grade(f,g,m)).frame(width:62,alignment:.trailing).foregroundStyle(dim)
                 }
             }
+            Text("Context only for spread and total. Those picks have hit about 50% in replay, which does not beat the betting line.").font(.caption).foregroundStyle(dim).fixedSize(horizontal:false,vertical:true).frame(maxWidth:.infinity,alignment:.leading)
         }.frame(maxHeight:.infinity).tile()
     }
 

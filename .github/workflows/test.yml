@@ -1,0 +1,21 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: swift test -c release
+        env:
+          QB_CARD: ${{ runner.temp }}/quarterbacks.jpg
+          GOLD_CARD: ${{ runner.temp }}/gold.jpg
+      - name: Build Fieldline.app
+        run: ./script/build_and_run.sh --build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-previews
+          path: ${{ runner.temp }}/*.jpg

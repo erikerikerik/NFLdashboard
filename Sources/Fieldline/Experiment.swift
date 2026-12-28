@@ -78,7 +78,7 @@ struct TrialCard:View {
 struct TrialAudit:View {
     @EnvironmentObject var s:Store
     var body:some View {
-        let rows=s.all.filter{$0.game.year==s.year && $0.game.final && s.trials[$0.id] != nil && $0.game.margin != 0}.map{$0.adjusted(s.useRef)}
+        let rows=s.all.filter{$0.game.year==s.year && $0.game.final && s.trials[$0.id] != nil && $0.game.margin != 0}.map{s.tuned($0)}
         VStack(alignment:.leading,spacing:7) {
             Label("Experimental adjustments  •  "+String(s.year),systemImage:"flask.fill").foregroundStyle(trialColor).bold()
             if rows.isEmpty {Text("No eligible completed games. Regular season from 2023 only.")}

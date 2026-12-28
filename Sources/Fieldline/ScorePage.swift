@@ -73,12 +73,17 @@ struct ScorePage:View {
             clock(m).id("clock")
             players(m).id("players")
             if !printing || replayOpen {
-            ReportSection(title:"2026 replay   ·   230 completed games through Dec 26",expanded:$replayOpen,printing:printing) {
+            ReportSection(title:"Scoring replay",expanded:$replayOpen,printing:printing) {
                 VStack(alignment:.leading,spacing:8) {
-                    Text("First team   126 / 230     •     First scorer   47 / 230     •     First TD scorer   35 / 230")
-                    Text("Anytime TD leader   106 / 230     •     First scoring window   96 / 230")
-                    Text("Fixed v1.2 test with earlier dates only, referee adjustment off and no injury exclusions. Each measure grades one top pick per game.").foregroundStyle(dim)
+                    if let r = s.audit {
+                        Text("\(String(r.year)) season   •   \(r.games) completed games through \(r.through)").bold()
+                        Text("First team   \(r.team) / \(r.games)     •     First scorer   \(r.first) / \(r.games)     •     First TD scorer   \(r.firstTD) / \(r.games)")
+                        Text("Anytime TD leader   \(r.anytime) / \(r.games)     •     First scoring window   \(r.window) / \(r.games)")
+                    } else if printing {Text("Replay not calculated.")}
+                    else {HStack {ProgressView().controlSize(.small);Text("Grading completed games…")}}
+                    Text("Uses earlier dates only and All history, with quarterback and referee adjustments off and no injury exclusions. Each measure grades one top pick per game.").foregroundStyle(dim)
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
+                .task(id:s.audit==nil){if !printing {await s.runAudit()}}
             }.tile()
             }
             Text("Estimates use recent carries, targets, red-zone plays and scoring history. Field goals count toward first points. Passing a touchdown earns no scorer credit. Extra points, conversions and overtime are excluded. Review Lineup for absences. Player names use the feed’s abbreviations.").font(.caption).foregroundStyle(dim)
@@ -120,7 +125,7 @@ struct ScorePage:View {
                     })).frame(maxWidth:.infinity,alignment:.leading)
                 }
             }.frame(height:310)
-            HStack{Button("Reset"){s.setExcluded(ScoreModel.reportedOut(f.id),f)};Spacer();Button("Done"){lineup=false}}
+            HStack{Button("Reset"){s.setExcluded([],f)};Spacer();Button("Done"){lineup=false}}
         }.frame(width:320).padding()
     }
     func clock(_ m:ScoreModel)->some View {

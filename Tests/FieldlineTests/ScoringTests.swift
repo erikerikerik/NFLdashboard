@@ -5,7 +5,7 @@ final class ScoringTests:XCTestCase {
     let schedule = replay(Game.parse(try! String(contentsOfFile:"games.csv",encoding:.utf8)))
     func testModel()throws {
         let f = schedule.first{$0.id=="2026_16_SF_KC"}!
-        let m = try XCTUnwrap(ScoreModel(f,schedule,data,omit:ScoreModel.reportedOut(f.id)))
+        let m = try XCTUnwrap(ScoreModel(f,schedule,data,omit:["SF D.Samuel","SF M.Evans"]))
         XCTAssertFalse(m.rows.contains{$0.name=="D.Samuel" || $0.name=="M.Evans"})
         XCTAssertEqual(m.firstBins.reduce(0,+)+m.noScore,1,accuracy:1e-8)
         XCTAssertLessThanOrEqual(m.rows.reduce(0){$0+$1.first},1)
@@ -28,6 +28,8 @@ final class ScoringTests:XCTestCase {
             if events.contains(where:{$0.kind=="TD" && $0.team==c.team && $0.player==c.name}) {any+=1}
         }
         XCTAssertEqual(n,230)
+        let audit = ScoringAudit.run(schedule,data,year:2026)
+        XCTAssertEqual([audit.games,audit.team,audit.first,audit.firstTD,audit.anytime,audit.window],[230,126,47,35,106,96])
         print("REPLAY",n,teams,first,firstTD,any,time,favorite)
     }
 }

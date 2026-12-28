@@ -23,9 +23,6 @@ struct ScoreModel:Codable {
     var top:Candidate? {rows.max{$0.first<$1.first}}
     var topTD:Candidate? {rows.max{$0.firstTD<$1.firstTD}}
     var lead:Candidate? {rows.filter{$0.kind=="TD"}.max{$0.anytime<$1.anytime}}
-    static func reportedOut(_ id:String)->Set<String> {
-        id=="2026_16_SF_KC" ? ["SF D.Samuel","SF M.Evans","SF I.Guerendo","SF D.Puni","SF D.Lenoir","KC F.Anudike-Uzomah","KC O.Norman-Lott"] : []
-    }
     init?(_ f:Forecast,_ schedule:[Forecast],_ archive:PlayArchive,omit:Set<String> = []) {
         let g = f.game
         let history = schedule.lazy.filter{$0.game.day<g.day && $0.game.year>=g.year-2 && $0.game.final && archive[$0.id] != nil}

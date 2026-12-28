@@ -1,6 +1,14 @@
 import SwiftUI
 @MainActor final class Store:ObservableObject {
-    @Published var bank = ForecastBank([])
+    @Published var bank = ForecastBank([]) {didSet {models.clear();audit=nil}}
+    let models = Cache<ScoreModel?>()
+    let simulations = Cache<Simulation>()
+    @Published var audit:ScoringAudit?
+    @Published var qbs = QuarterbackBook()
+    @Published var useQB = UserDefaults.standard.object(forKey:"useQB") as? Bool ?? true {
+        didSet {UserDefaults.standard.set(useQB,forKey:"useQB")}
+    }
+    @Published var qbOverrides = UserDefaults.standard.dictionary(forKey:"quarterbacks") as? [String:String] ?? [:]
     @Published var horizon = Horizon(rawValue:UserDefaults.standard.string(forKey:"teamHistory") ?? "") ?? .all {
         didSet {UserDefaults.standard.set(horizon.rawValue,forKey:"teamHistory")}
     }
@@ -12,20 +20,20 @@ import SwiftUI
     var names:[String] {Array(Set(all.filter{$0.game.year >= year-2 && $0.game.year<=year}.compactMap{$0.game.referee})).sorted()}
     func preview(_ f:Forecast,mode:Horizon? = nil)->Forecast {
         let window=mode ?? horizon
-        guard let name = overrides[f.id],!f.game.final else{return applyTrial(f.adjusted(useRef))}
+        guard let name = overrides[f.id],!f.game.final else{return applyTrial(tuned(f))}
         var g = f.game
         g.referee = name
         var r = Record()
         for past in bank.rows[window == .adaptive ? .all : window] ?? [] where past.game.year>=window.start(g.year) && past.game.day<g.day && past.game.final && !past.game.neutral && past.game.referee==name {
             r.add(past.game.margin,past.diff)
         }
-        return applyTrial(Forecast(game:g,sum:f.sum,diff:f.diff,record:r).adjusted(useRef))
+        return applyTrial(tuned(Forecast(game:g,sum:f.sum,diff:f.diff,record:r)))
     }
     @Published var experimental = false
     @Published var trials=[String:PressureDelta]()
     @Published var actual = false
     @Published var live = false
-    @Published var plays = PlayArchive()
+    @Published var plays = PlayArchive() {didSet {models.clear();audit=nil}}
     @Published var progress = ""
     var playFile:URL {dir.appendingPathComponent("plays-v1.json")}
     func updatePlays() async {
@@ -48,10 +56,22 @@ import SwiftUI
     @Published var absences = UserDefaults.standard.dictionary(forKey:"absences12") as? [String:[String]] ?? [:]
     func excluded(_ f:Forecast)->Set<String> {
         if f.game.final {return []}
-        return absences[f.id].map{Set($0)} ?? ScoreModel.reportedOut(f.id)
+        return absences[f.id].map{Set($0)} ?? []
     }
     func model(_ f:Forecast)->ScoreModel? {
-        ScoreModel(f,all,plays,omit:excluded(f))
+        let omit = excluded(f)
+        let key = [f.id,String(f.home),String(f.away),omit.sorted().joined(separator:",")].joined(separator:"|")
+        return models.get(key){ScoreModel(f,all,plays,omit:omit)}
+    }
+    func simulation(_ f:Forecast)->Simulation {
+        simulations.get("\(f.home)|\(f.away)"){Simulation(f)}
+    }
+    func runAudit() async {
+        let rows = bank.rows[.all] ?? [], archive = plays
+        guard audit==nil,let latest = rows.last(where:{$0.game.final && archive[$0.id] != nil})?.game.year else{return}
+        let task = Task.detached(priority:.utility){ScoringAudit.run(rows,archive,year:latest)}
+        let result = await withTaskCancellationHandler {await task.value} onCancel:{task.cancel()}
+        if !Task.isCancelled {audit = result}
     }
     func setExcluded(_ names:Set<String>,_ f:Forecast) {
         absences[f.id] = names.sorted()
@@ -70,8 +90,8 @@ import SwiftUI
     var locked = false
     init(){
         let url = Bundle.main.url(forResource:"games",withExtension:"csv") ?? URL(fileURLWithPath:"games.csv")
-        var games = Game.parse((try? String(contentsOf:dataURL,encoding:.utf8)) ?? "")
-        if games.isEmpty {games = Game.parse((try? String(contentsOf:url,encoding:.utf8)) ?? "")}
+        func load(_ file:URL)->[Game] {Game.parse((try? String(contentsOf:file,encoding:.utf8)) ?? "")}
+        let games = Game.newest(load(dataURL),load(url))
         bank = ForecastBank(games)
         if FileManager.default.fileExists(atPath:ledger.path) {
             do {book = try JSONDecoder().decode([Entry].self,from:Data(contentsOf:ledger))}
@@ -80,7 +100,7 @@ import SwiftUI
         for file in [Bundle.main.url(forResource:"plays",withExtension:"json"),playFile].compactMap({$0}) {
             if let data = try? Data(contentsOf:file),let more = try? JSONDecoder().decode(PlayArchive.self,from:data) {plays.merge(more){_,new in new}}
         }
-        rebuildTrials()
+        rebuildTrials();rebuildQuarterbacks()
         jump()
     }
     func jump() {
@@ -111,7 +131,7 @@ import SwiftUI
             let next = updated.rows[.all] ?? []
             guard (response as? HTTPURLResponse)?.statusCode==200,next.count>=all.count,
                   next.filter({$0.game.final}).count>=all.filter({$0.game.final}).count,!next.isEmpty else {error = "Incomplete schedule. Kept the existing data.";return}
-            try write(data,dataURL);bank = updated;rebuildTrials();jump()
+            try write(data,dataURL);bank = updated;rebuildTrials();rebuildQuarterbacks();jump()
         } catch {self.error = "Kept the local schedule. "+error.localizedDescription}
     }
 }

@@ -4,7 +4,7 @@ struct History:View {
     @State var cutoff = 50
     @State var long = false
     var body:some View {
-        let list = s.all.filter{$0.game.final && (long ? $0.game.year>=2016 : $0.game.year==s.year)}.map{s.applyTrial($0.adjusted(s.useRef))}
+        let list = s.all.filter{$0.game.final && (long ? $0.game.year>=2016 : $0.game.year==s.year)}.map{s.applyTrial(s.tuned($0))}
         let floor = Double(cutoff)/100
         let paired = list.filter{$0.market != nil && $0.market != 0.5 && $0.win != 0.5 && max($0.win,1-$0.win)>=floor}
         Text("HISTORICAL TEST    /    NFL").tagStyle()
@@ -18,7 +18,10 @@ struct History:View {
             Spacer()
             Picker("Minimum confidence",selection:$cutoff){ForEach([50,55,60,65,70,75,80],id:\.self){Text(String($0)+"%")}}.frame(width:230)
         }
-        Toggle("Referee adjustment",isOn:$s.useRef).toggleStyle(.switch).tint(lime)
+        HStack(spacing:24) {
+            Toggle("QB adjustment",isOn:$s.useQB)
+            Toggle("Referee adjustment",isOn:$s.useRef)
+        }.toggleStyle(.switch).tint(lime)
         Text(String(list.count)+" completed games  •  Forecasts use earlier results only.").foregroundStyle(dim)
         VStack(spacing:16){
             HStack {Text("MARKET");Spacer();Text("W  /  L  /  PUSH").frame(width:180);Text("HIT RATE").frame(width:92);Text("BRIER").frame(width:74)}.tagStyle()
@@ -79,6 +82,7 @@ struct Ledger:View {
                     HStack {Text(g.away+" at "+g.home+"   ·   "+g.day).font(.headline);Spacer();Text("Saved "+e.stamp.formatted()).foregroundStyle(dim)}
                     if e.f.trial != nil {TrialCard(f:e.f)}
                     Text("Team history  •  "+(e.horizon ?? .all).rawValue).foregroundStyle(dim)
+                    if let q=e.f.qb {Text("Quarterbacks  •  "+g.away+" "+(q.awayName ?? "not listed")+"   /   "+g.home+" "+(q.homeName ?? "not listed")).foregroundStyle(dim)}
                     Text((e.f.game.referee ?? "No referee recorded") + (e.f.enabled==true ? "  ·  Adjustment on" : "  ·  Adjustment off")).foregroundStyle(dim)
                     if let m = e.scoring,let a = m.top,let b = m.topTD,let c = m.lead {
                         DisclosureGroup("Saved scoring forecast") {
@@ -124,7 +128,7 @@ struct ReplayComparison:View {
                 let sample=(s.bank.rows[mode] ?? []).filter{f in
                     let g=f.game
                     return g.final && (start...end).contains(g.year) && g.week<=(g.year>=2021 ? 18:17)
-                }.map{s.applyTrial($0.adjusted(s.useRef))}
+                }.map{s.applyTrial(s.tuned($0))}
                 let w=Stats(sample,0)
                 let values=[String(w.n),w.rate,w.n>0 ? String(format:"%.4f",w.error/Double(w.n)):"—",Stats(sample,1).rate,Stats(sample,2).rate]
                 Button {s.horizon=mode} label:{

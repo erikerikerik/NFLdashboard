@@ -8,10 +8,10 @@ extension ForecastBank {
         let g=displayed.game
         guard g.week <= (g.year >= 2021 ? 18:17),g.year >= 2001,
               let full=find(g.id,.all),let recent=find(g.id,.three),let adaptive=find(g.id,.adaptive) else{return false}
-        let home=displayed.win>0.5
+        let home=displayed.win>0.5,qb=displayed.qb
         func confidence(_ p:Double)->Double {home ? p:1-p}
-        return [displayed.win,displayed.withTrial(nil).win,full.adjusted(refs).win,recent.adjusted(refs).win].allSatisfy{confidence($0)>=0.70}
-            && confidence(adaptive.adjusted(refs).win)>0.5
+        return [displayed.win,displayed.withTrial(nil).win,full.adjusted(refs).withQB(qb).win,recent.adjusted(refs).withQB(qb).win].allSatisfy{confidence($0)>=0.70}
+            && confidence(adaptive.adjusted(refs).withQB(qb).win)>0.5
     }
 }
 struct EmberBorder:View {
@@ -73,14 +73,14 @@ struct GoldAudit:View {
     var body:some View {
         let graded=s.all.filter{g in
             (start...end).contains(g.game.year) && g.game.final && g.game.margin != 0 && g.game.week <= (g.game.year>=2021 ? 18:17)
-        }.map{s.applyTrial($0.adjusted(s.useRef))}
+        }.map{s.applyTrial(s.tuned($0))}
         let strong=graded.filter{max($0.win,1-$0.win)>=0.70}
         let selected=strong.filter{s.bank.goldPick($0,refs:s.useRef)}
         VStack(alignment:.leading,spacing:7){
             Label("Gold matchups   •   "+String(start)+(start==end ? "":"–"+String(end)),systemImage:"sparkles").foregroundStyle(gold).bold()
             row("Gold",selected,graded.count)
             row("Any pick at 70% or higher",strong,graded.count)
-            Text("Regular season • Ties excluded • Uses the selected history and referee settings. Gold requires the selected, 3-season and full estimates to back the same team at 70% or more, with Adaptive favoring it too.").font(.caption).foregroundStyle(dim)
+            Text("Regular season • Ties excluded • Uses the selected history, quarterback and referee settings. Gold requires the selected, 3-season and full estimates to back the same team at 70% or more, with Adaptive favoring it too.").font(.caption).foregroundStyle(dim)
         }.tile()
     }
     func row(_ label:String,_ games:[Forecast],_ total:Int)->some View {
@@ -119,6 +119,15 @@ struct MatchupCard:View {
             GeometryReader{geo in
                 ZStack(alignment:.leading){Rectangle().fill(lime);Rectangle().fill(sky).frame(width:geo.size.width*(1-f.win))}
             }.frame(height:8).clipShape(Capsule())
+            if let m=f.market {
+                HStack {
+                    Text("Betting market").bold()
+                    Text(g.away+"  "+pct(1-m)).foregroundStyle(sky)
+                    Text(g.home+"  "+pct(m)).foregroundStyle(lime)
+                    Spacer()
+                    Text(String(format:"Model differs by %.1f pp",abs(f.win-m)*100)).foregroundStyle(dim)
+                }.monospacedDigit()
+            }
             HStack {
                 Text("Win probability")
                 Spacer()

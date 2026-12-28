@@ -100,13 +100,14 @@ extension Match {
             if s.experimental {TrialCard(f:f)}
             HistoryComparison(f:f)
             ScorePage(f:f,showActual:showing,events:recorded ?? [],status:status,mode:.constant(mode),pick:.constant(pick),full:.constant(full),replayOpen:.constant(replayOpen),printing:true)
+            QBView(f:f,printing:true)
             RefView(f:f,printing:true)
             if !g.final {
-                Conditions(g:g,weather:.constant(weather),injuries:.constant(injuries),expanded:.constant(expandedReport),printing:true)
+                Conditions(g:g,weather:.constant(weather),injuries:.constant(injuries),printing:true)
             }
-            Distribution(sim:Simulation(f)).fixedSize(horizontal:false,vertical:true)
+            Distribution(sim:s.simulation(f)).fixedSize(horizontal:false,vertical:true)
             HStack {
-                Text("Fieldline 1.7  ·  NFL matchup forecast").bold()
+                Text("Fieldline \(appVersion)  ·  NFL matchup forecast").bold()
                 Spacer()
                 Text("Data by nflverse"+(s.live && !g.final ? " and ESPN" : ""))
             }.foregroundStyle(dim).font(.caption)

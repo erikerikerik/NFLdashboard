@@ -4,17 +4,15 @@ struct Conditions:View {
     let g:Game
     @Binding var weather:String
     @Binding var injuries:String
-    @Binding var expanded:Bool
     var printing = false
     @State var busy = false
-    var kc:Bool {g.id=="2026_16_SF_KC"}
     var body:some View {
         VStack(alignment:.leading,spacing:9) {
             HStack{
                 Label("Game conditions",systemImage:"cloud.sun").font(.headline)
                 Spacer()
                 if !printing {
-                Link("NFL injury report",destination:URL(string:"https://www.nfl.com/injuries/league/\(g.year)/REG\(g.week)")!)
+                Link("NFL injury report",destination:URL(string:"https://www.nfl.com/injuries/"+(g.week<=18 ? "league/\(g.year)/REG\(g.week)" : ""))!)
                 Button(busy ? "Checking…" : "Check injuries & weather"){
                     Task {
                         busy = true
@@ -28,21 +26,8 @@ struct Conditions:View {
                 }
             }
             if !weather.isEmpty { Text(weather).foregroundStyle(sky) }
-            if kc {
-                if weather.isEmpty {Text("Arrowhead  ·  47°F  ·  NNW 1 mph  ·  0% rain or snow  ·  Dec 27 morning forecast").foregroundStyle(sky)}
-                ReportSection(title:"Official team report  ·  Dec 25  ·  6 out, 3 questionable",expanded:$expanded,printing:printing){
-                    VStack(alignment:.leading,spacing:7){
-                        Text("SF out   Mike Evans, Deommodore Lenoir, Dominick Puni, Deebo Samuel")
-                        Text("KC out   Felix Anudike-Uzomah, Omarr Norman-Lott")
-                        Text("Questionable, limited Friday   SF Dre Greenlaw, Isaac Guerendo  ·  KC Creed Humphrey")
-                        Text("Limited Friday, no game designation   SF Mac Jones, Siran Neal, Upton Stout  ·  KC L’Jarius Sneed")
-                        Text("Full Friday, no game designation   KC Patrick Mahomes, Rashee Rice  ·  SF Christian McCaffrey, Fred Warner")
-                        if !printing {Link("Full Chiefs and 49ers report",destination:URL(string:"https://www.chiefs.com/news/week-16-injury-report-49ers-vs-chiefs-2026")!)}
-                    }.padding(.vertical,5).frame(maxWidth:.infinity,alignment:.leading)
-                }
-            }
             if !injuries.isEmpty {if printing {Text(injuries).fixedSize(horizontal:false,vertical:true)} else {Text(injuries).textSelection(.enabled)}}
-            if printing && !kc && injuries.isEmpty && weather.isEmpty {Text("Weather and injuries not loaded").foregroundStyle(dim)}
+            if printing && injuries.isEmpty && weather.isEmpty {Text("Weather and injuries not loaded").foregroundStyle(dim)}
             Text("Context only. Practice limits do not establish game-day availability.").font(.caption).foregroundStyle(dim)
         }.tile()
     }
