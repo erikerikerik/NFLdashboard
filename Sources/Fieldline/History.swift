@@ -58,6 +58,31 @@ struct History:View {
         }.monospacedDigit()
     }
 }
+struct SavedQB:View {
+    let f:Forecast
+    var body:some View {
+        if let q=f.qb {
+            let away:String=q.awayName ?? "not listed"
+            let home:String=q.homeName ?? "not listed"
+            Text("Quarterbacks  •  \(f.game.away) \(away)   /   \(f.game.home) \(home)").foregroundStyle(dim)
+        }
+    }
+}
+struct SavedPicks:View {
+    let f:Forecast
+    let g:Game
+    var body:some View {
+        ForEach(0..<3,id:\.self){m in
+            HStack {
+                Text(markets[m]).frame(width:100,alignment:.leading)
+                Text(f.pick(m))
+                Spacer()
+                if let p = f.probability(m){Text(pct(max(p,1-p)))}
+                Text(grade(f,g,m)).foregroundStyle(lime).frame(width:75)
+            }
+        }
+    }
+}
 struct Ledger:View {
     @EnvironmentObject var s:Store
     var body:some View {
@@ -82,7 +107,7 @@ struct Ledger:View {
                     HStack {Text(g.away+" at "+g.home+"   ·   "+g.day).font(.headline);Spacer();Text("Saved "+e.stamp.formatted()).foregroundStyle(dim)}
                     if e.f.trial != nil {TrialCard(f:e.f)}
                     Text("Team history  •  "+(e.horizon ?? .all).rawValue).foregroundStyle(dim)
-                    if let q=e.f.qb {Text("Quarterbacks  •  "+g.away+" "+(q.awayName ?? "not listed")+"   /   "+g.home+" "+(q.homeName ?? "not listed")).foregroundStyle(dim)}
+                    SavedQB(f:e.f)
                     Text((e.f.game.referee ?? "No referee recorded") + (e.f.enabled==true ? "  ·  Adjustment on" : "  ·  Adjustment off")).foregroundStyle(dim)
                     if let m = e.scoring,let a = m.top,let b = m.topTD,let c = m.lead {
                         DisclosureGroup("Saved scoring forecast") {
@@ -99,12 +124,7 @@ struct Ledger:View {
                             }.frame(maxWidth:.infinity,alignment:.leading)
                         }
                     }
-                    ForEach(0..<3,id:\.self){m in
-                        HStack {Text(markets[m]).frame(width:100,alignment:.leading);Text(e.f.pick(m));Spacer()
-                            if let p = e.f.probability(m){Text(pct(max(p,1-p)))}
-                            Text(grade(e.f,g,m)).foregroundStyle(lime).frame(width:75)
-                        }
-                    }
+                    SavedPicks(f:e.f,g:g)
                 }.tile()
             }
         }
