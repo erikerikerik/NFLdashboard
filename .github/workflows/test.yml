@@ -4,17 +4,25 @@ permissions:
   contents: read
 jobs:
   test:
+    # Intel runners queue less but have no graphics device, so image tests run in their own job.
     runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - name: Run tests
-        run: swift test -c release
+        run: swift test -c release --skip testStaticGold --skip testCardRenders
+      - name: Build Fieldline.app
+        run: ./script/build_and_run.sh --build
+  images:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Render cards
+        run: swift test -c release --filter 'testStaticGold|testCardRenders'
         env:
           QB_CARD: ${{ runner.temp }}/quarterbacks.jpg
           GOLD_CARD: ${{ runner.temp }}/gold.jpg
-      - name: Build Fieldline.app
-        run: ./script/build_and_run.sh --build
       - uses: actions/upload-artifact@v5
         with:
           name: card-previews
