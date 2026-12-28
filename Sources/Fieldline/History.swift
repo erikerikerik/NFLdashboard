@@ -9,6 +9,7 @@ struct History:View {
         let paired = list.filter{$0.market != nil && $0.market != 0.5 && $0.win != 0.5 && max($0.win,1-$0.win)>=floor}
         Text("HISTORICAL TEST    /    NFL").tagStyle()
         Text("Season replay").font(.largeTitle.bold())
+        ReplayComparison()
         HStack {
             Picker("Season",selection:$s.year){ForEach(s.years,id:\.self){Text(String($0))}}.disabled(long).frame(width:150).onChange(of:s.year){_,_ in s.week=s.weeks.first ?? 1}
             Toggle("2016 onward",isOn:$long)
@@ -74,6 +75,7 @@ struct Ledger:View {
                 let g = s.all.first{$0.id==e.id}?.game ?? e.f.game
                 VStack(alignment:.leading,spacing:12){
                     HStack {Text(g.away+" at "+g.home+"   ·   "+g.day).font(.headline);Spacer();Text("Saved "+e.stamp.formatted()).foregroundStyle(dim)}
+                    Text("Team history  •  "+(e.horizon ?? .all).rawValue).foregroundStyle(dim)
                     Text((e.f.game.referee ?? "No referee recorded") + (e.f.enabled==true ? "  ·  Adjustment on" : "  ·  Adjustment off")).foregroundStyle(dim)
                     if let m = e.scoring,let a = m.top,let b = m.topTD,let c = m.lead {
                         DisclosureGroup("Saved scoring forecast") {
@@ -99,5 +101,37 @@ struct Ledger:View {
                 }.tile()
             }
         }
+    }
+}
+
+struct ReplayComparison:View {
+    @EnvironmentObject var s:Store
+    var body:some View {
+        let end=(s.years.first ?? s.year)-1
+        let start=end-2
+        VStack(alignment:.leading,spacing:10){
+            Text("Three completed seasons  •  \(String(start))–\(String(end))").font(.headline)
+            Text("Regular season only. All confidence levels. Choose a row to use its history setting.").font(.caption).foregroundStyle(dim)
+            HStack{
+                Text("HISTORY");Spacer()
+                ForEach(["PICKS","WINNER","BRIER","SPREAD","TOTAL"],id:\.self){Text($0).frame(width:76,alignment:.trailing)}
+            }.tagStyle()
+            ForEach(Horizon.allCases,id:\.self){mode in
+                let sample=(s.bank.rows[mode] ?? []).filter{f in
+                    let g=f.game
+                    return g.final && (start...end).contains(g.year) && g.week<=(g.year>=2021 ? 18:17)
+                }.map{$0.adjusted(s.useRef)}
+                let w=Stats(sample,0)
+                let values=[String(w.n),w.rate,w.n>0 ? String(format:"%.4f",w.error/Double(w.n)):"—",Stats(sample,1).rate,Stats(sample,2).rate]
+                Button {s.horizon=mode} label:{
+                    HStack{
+                        Text(mode.rawValue)
+                        Spacer()
+                        ForEach(values.indices,id:\.self){i in Text(values[i]).frame(width:76,alignment:.trailing)}
+                    }.contentShape(Rectangle()).foregroundStyle(mode==s.horizon ? lime:.white)
+                }.buttonStyle(.plain)
+            }
+            Text("Picks count graded winner calls. Ties, pushes, passes and missing lines are skipped. Lower Brier is better.").font(.caption).foregroundStyle(dim)
+        }.monospacedDigit().tile()
     }
 }

@@ -1,10 +1,23 @@
-# Fieldline 1.4
+# Fieldline 1.5
 
 Open Fieldline.app on an Apple silicon Mac running macOS 14 or later. This local build is ad hoc signed and has no Developer ID notarization. The Swift package has no third-party dependencies.
 
 ## First run
 
 Select a week and game. The crosshair returns to the next slate, favoring San Francisco when available. Times are Eastern. Save forecast stores all available picks for one game before its listed kickoff. Refresh NFL data downloads the current nflverse schedule and grades saved picks using their original lines. It also returns you to the current slate. There are no automatic downloads, accounts or wagers. The app stores games.csv and picks.json in ~/Library/Application Support/Fieldline. Back up this folder to keep your history.
+
+## Team history
+
+Use the menu above the matchup list. Fieldline remembers the setting. It affects team scores, win probabilities, spread and total projections, live estimates, simulations and saved forecasts. The dashboard and JPEG show the home win probability under Last 3 seasons and All history. The gap is in percentage points. Different favorites means the estimates fall on opposite sides of 50%. This is a sensitivity check, not a confidence interval.
+
+- All history is the default and retains the original 1.4 calculations.
+- Current season and Last 3, 5 or 10 seasons restart the original replay at the beginning of the window. Last 3 seasons for a 2026 matchup uses 2024, 2025 and earlier days of 2026. The same window limits referee history. With no games yet, Current season starts with league priors and home advantage.
+- Adaptive blends independent single-season score estimates. It assigns 40% to the season so far, 25% to the previous season, 15% to two seasons back, 12% shared equally by seasons three through five back, and 8% shared equally by earlier seasons. Missing groups redistribute proportionally. An idle team gets league priors in that season. The referee adjustment uses the full historical baseline. These experimental weights are fixed, not trained.
+- Player usage and scoring-clock samples retain their shorter play-log windows. Older saved picks remain unchanged and are labeled All history.
+
+Season replay compares all six modes on the three regular seasons preceding the latest schedule year. This table follows the referee switch and ignores the minimum-confidence filter. Select any row to apply its mode. The separate replay below uses the selected season or the longer range and includes postseason results.
+
+In the bundled 2023–2025 comparison with referees off, All history graded 64.7% of winner picks correctly, Last 3 seasons 64.4% and Adaptive 61.3% (815 graded calls each across 816 games). The comparison is retrospective and does not establish future accuracy.
 
 ## Reading the results
 

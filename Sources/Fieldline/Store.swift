@@ -1,17 +1,22 @@
 import SwiftUI
 @MainActor final class Store:ObservableObject {
-    @Published var all = [Forecast]()
+    @Published var bank = ForecastBank([])
+    @Published var horizon = Horizon(rawValue:UserDefaults.standard.string(forKey:"teamHistory") ?? "") ?? .all {
+        didSet {UserDefaults.standard.set(horizon.rawValue,forKey:"teamHistory")}
+    }
+    var all:[Forecast] {bank.rows[horizon] ?? []}
     @Published var useRef = UserDefaults.standard.bool(forKey:"useRef") {
         didSet {UserDefaults.standard.set(useRef,forKey:"useRef")}
     }
     @Published var overrides = UserDefaults.standard.dictionary(forKey:"assignments") as? [String:String] ?? [:]
     var names:[String] {Array(Set(all.filter{$0.game.year >= year-2 && $0.game.year<=year}.compactMap{$0.game.referee})).sorted()}
-    func preview(_ f:Forecast)->Forecast {
+    func preview(_ f:Forecast,mode:Horizon? = nil)->Forecast {
+        let window=mode ?? horizon
         guard let name = overrides[f.id],!f.game.final else{return f.adjusted(useRef)}
         var g = f.game
         g.referee = name
         var r = Record()
-        for past in all where past.game.day<g.day && past.game.final && !past.game.neutral && past.game.referee==name {
+        for past in bank.rows[window == .adaptive ? .all : window] ?? [] where past.game.year>=window.start(g.year) && past.game.day<g.day && past.game.final && !past.game.neutral && past.game.referee==name {
             r.add(past.game.margin,past.diff)
         }
         return Forecast(game:g,sum:f.sum,diff:f.diff,record:r).adjusted(useRef)
@@ -59,13 +64,13 @@ import SwiftUI
     var years:[Int] {Array(Set(all.map{$0.game.year})).sorted(by:>)}
     var weeks:[Int] {Array(Set(all.filter{$0.game.year==year}.map{$0.game.week})).sorted()}
     var slate:[Forecast] {all.filter{$0.game.year==year && $0.game.week==week}}
-    var focus:Forecast? {(slate.first{$0.id==selected} ?? slate.first).map(preview)}
+    var focus:Forecast? {(slate.first{$0.id==selected} ?? slate.first).map{preview($0)}}
     var locked = false
     init(){
         let url = Bundle.main.url(forResource:"games",withExtension:"csv") ?? URL(fileURLWithPath:"games.csv")
         var games = Game.parse((try? String(contentsOf:dataURL,encoding:.utf8)) ?? "")
         if games.isEmpty {games = Game.parse((try? String(contentsOf:url,encoding:.utf8)) ?? "")}
-        all = replay(games)
+        bank = ForecastBank(games)
         if FileManager.default.fileExists(atPath:ledger.path) {
             do {book = try JSONDecoder().decode([Entry].self,from:Data(contentsOf:ledger))}
             catch {locked = true; self.error = "Can't read saved picks. Saving is disabled to protect the original file."}
@@ -89,7 +94,7 @@ import SwiftUI
     }
     func save(_ f:Forecast) {
         guard !locked,!book.contains(where:{$0.id==f.id}),!f.game.final,let start = f.game.start,start>Date() else {error = "Only upcoming games can be saved once.";return}
-        let next = [Entry(f:f,stamp:Date(),scoring:model(f))]+book
+        let next = [Entry(f:f,stamp:Date(),scoring:model(f),horizon:horizon)]+book
         do {try write(JSONEncoder().encode(next),ledger);book = next}
         catch {self.error = error.localizedDescription}
     }
@@ -99,10 +104,11 @@ import SwiftUI
         do {
             let url = URL(string:"https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv")!
             let (data,response) = try await URLSession.shared.data(for:URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20))
-            let next = await Task.detached { replay(Game.parse(String(decoding:data,as:UTF8.self))) }.value
+            let updated = await Task.detached { ForecastBank(Game.parse(String(decoding:data,as:UTF8.self))) }.value
+            let next = updated.rows[.all] ?? []
             guard (response as? HTTPURLResponse)?.statusCode==200,next.count>=all.count,
                   next.filter({$0.game.final}).count>=all.filter({$0.game.final}).count,!next.isEmpty else {error = "Incomplete schedule. Kept the existing data.";return}
-            try write(data,dataURL);all = next;jump()
+            try write(data,dataURL);bank = updated;jump()
         } catch {self.error = "Kept the local schedule. "+error.localizedDescription}
     }
 }

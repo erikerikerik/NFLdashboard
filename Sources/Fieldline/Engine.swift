@@ -76,9 +76,8 @@ struct Strength {
     var attack = 0.0, defense = 0.0
     mutating func decay(){attack *= 0.62; defense *= 0.62}
 }
-func replay(_ games:[Game])->[Forecast] {
+func replay(_ games:[Game],ending:((SeasonState)->Void)? = nil)->[Forecast] {
     var ratings = [String:Strength](), year = 0, base = 21.5, result = [Forecast]()
-    func key(_ team:String)->String {["OAK":"LV","SD":"LAC","STL":"LA"].first{$0.key==team}?.value ?? team}
     var day = "", frozenBase = base, frozen = ratings
     var history = [String:Record](), prior = history
     for game in games {
@@ -92,7 +91,7 @@ func replay(_ games:[Game])->[Forecast] {
             frozenBase = base
             frozen = ratings
         }
-        let h = key(game.home), a = key(game.away)
+        let h = teamKey(game.home), a = teamKey(game.away)
         var x = frozen[h,default:Strength()], y = frozen[a,default:Strength()]
         let edge = game.neutral ? 0.0 : 0.95
         let home = frozenBase+x.attack-y.defense+edge, away = frozenBase+y.attack-x.defense-edge
@@ -109,6 +108,7 @@ func replay(_ games:[Game])->[Forecast] {
             base += 0.006*(game.points/2-base)
         }
     }
+    ending?(SeasonState(teams:ratings,base:base))
     return result
 }
 struct Stats {
@@ -147,5 +147,6 @@ struct Simulation {
 struct Entry:Codable,Identifiable {
     let f:Forecast, stamp:Date
     var scoring:ScoreModel? = nil
+    var horizon:Horizon? = nil
     var id:String {f.id}
 }
