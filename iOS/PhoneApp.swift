@@ -145,7 +145,7 @@ struct GamePage:View {
             if let raw=s.all.first(where:{$0.id==id}) {
                 let f=s.preview(raw)
                 VStack(alignment:.leading,spacing:14) {
-                    if !f.game.final {liveCard(f)}
+                    if !f.game.final,(f.game.start ?? .distantFuture)<Date().addingTimeInterval(3600) {liveCard(f)}
                     forecast(f)
                     lines(f)
                     quarterbacks(f)

@@ -7,11 +7,8 @@ permissions:
   contents: read
 jobs:
   iphone:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+    # Intel runners queue less.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -38,5 +35,5 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: shots-${{ matrix.os }}
+          name: shots
           path: shots

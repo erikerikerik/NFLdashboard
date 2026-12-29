@@ -53,3 +53,7 @@ The included games.csv is a reduced-column snapshot of nflverse/nfldata, coverin
 From the source folder run swift test -c release and ./script/build_and_run.sh --build with Xcode installed. The latter creates outputs/Fieldline.app. Run the script without --build to open it. GitHub Actions runs the same tests and build on every push.
 
 See CHANGELOG.md for how scoring, live updates, export, gold matchups and the experiment work.
+
+## iPhone
+
+An iPhone version lives in the iOS folder. See iOS/README.md to put it on TestFlight.
